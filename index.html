@@ -1178,15 +1178,18 @@
 
         <div class="form-group">
           <label for="guestsCount" class="form-label">Número de acompanhantes</label>
-          <input type="number" id="guestsCount" class="form-input" min="0" max="10" value="0">
-          <span class="form-error">Informe um número de acompanhantes entre 0 e 10.</span>
+          <select id="guestsCount" class="form-input">
+            <option value="0" selected>Nenhum acompanhante</option>
+            <option value="1">1 acompanhante</option>
+            <option value="2">2 acompanhantes</option>
+            <option value="3">3 acompanhantes</option>
+            <option value="4">4 acompanhantes</option>
+            <option value="5">5 acompanhantes</option>
+          </select>
         </div>
 
-        <div class="form-group">
-          <label for="guestsNames" class="form-label">Nome dos acompanhantes</label>
-          <input type="text" id="guestsNames" class="form-input"
-                 placeholder="Separe os nomes por vírgula">
-        </div>
+        <!-- Caixas de nome geradas conforme a quantidade de acompanhantes -->
+        <div id="companionsFields"></div>
 
         <div class="form-group">
           <span class="form-label">Confirmação *</span>
@@ -1217,6 +1220,7 @@
         <div class="success-icon">✓</div>
         <h3>Obrigado!</h3>
         <p>Seu RSVP foi enviado e registrado. Se precisar alterar alguma informação, fale com os noivos pelo WhatsApp.</p>
+        <a href="#presentes" class="btn btn-info" style="margin-top:1.2rem;">Ver lista de presentes</a>
       </div>
     </div>
   </section>
@@ -1803,6 +1807,28 @@
         setTimeout(() => pixMessage.classList.remove('show'), 3000);
       });
 
+      // ── ACOMPANHANTES DINÂMICOS ────────────────────────────────────
+      // Gera uma caixa de nome para cada acompanhante selecionado (0 a 5),
+      // preservando os nomes já digitados ao mudar a quantidade.
+      const companionsWrap = $('#companionsFields');
+      function renderCompanionFields() {
+        const count = Number($('#guestsCount').value) || 0;
+        const previous = [...companionsWrap.querySelectorAll('.companion-name')].map(i => i.value);
+        companionsWrap.innerHTML = '';
+        for (let i = 0; i < count; i++) {
+          const group = document.createElement('div');
+          group.className = 'form-group';
+          group.innerHTML = `
+            <label for="companion${i + 1}" class="form-label">Nome do acompanhante ${i + 1} *</label>
+            <input type="text" id="companion${i + 1}" class="form-input companion-name"
+                   placeholder="Nome completo do acompanhante ${i + 1}">
+            <span class="form-error">Por favor, informe o nome do acompanhante ${i + 1}.</span>`;
+          group.querySelector('input').value = previous[i] || '';
+          companionsWrap.appendChild(group);
+        }
+      }
+      $('#guestsCount').addEventListener('change', renderCompanionFields);
+
       // ── FORMULÁRIO RSVP ────────────────────────────────────────────
       $('#rsvpForm').addEventListener('submit', async e => {
         e.preventDefault();
@@ -1828,12 +1854,12 @@
         phoneInput.closest('.form-group').classList.toggle('error', invalidPhone);
         if (invalidPhone) isValid = false;
 
-        // Valida número de acompanhantes (0 a 10)
-        const countInput = $('#guestsCount');
-        const countValue = Number(countInput.value);
-        const invalidCount = !Number.isInteger(countValue) || countValue < 0 || countValue > 10;
-        countInput.closest('.form-group').classList.toggle('error', invalidCount);
-        if (invalidCount) isValid = false;
+        // Valida nomes dos acompanhantes (obrigatórios quando informados)
+        companionsWrap.querySelectorAll('.companion-name').forEach(input => {
+          const isEmpty = !input.value.trim();
+          input.closest('.form-group').classList.toggle('error', isEmpty);
+          if (isEmpty) isValid = false;
+        });
 
         const emailGroup = emailInput.closest('.form-group');
         const invalidEmail = !emailInput.value.trim() || !emailInput.validity.valid;
@@ -1853,8 +1879,8 @@
         submitBtn.textContent = 'Enviando...';
 
         // — Monta o payload com os dados do convidado —
-        const companions     = $('#guestsNames').value.trim()
-          || ($('#guestsCount').value > 0 ? `${$('#guestsCount').value} acompanhante(s)` : '');
+        const companions     = [...companionsWrap.querySelectorAll('.companion-name')]
+          .map(input => input.value.trim()).filter(Boolean).join(', ');
         const attendanceText = attendance.value === 'yes' ? 'Confirmado' : 'Não vai comparecer';
 
         const payload = {
@@ -1890,6 +1916,14 @@
         const successMessage = $('#successMessage');
         successMessage.classList.add('show');
         successMessage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+        // Quem confirmou presença é levado à lista de presentes após
+        // alguns segundos (tempo de ler o agradecimento).
+        if (attendance.value === 'yes') {
+          setTimeout(() => {
+            document.getElementById('presentes')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 3500);
+        }
       });
 
       // ── SCROLL SUAVE PARA ÂNCORAS ──────────────────────────────────
