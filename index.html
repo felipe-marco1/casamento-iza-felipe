@@ -743,8 +743,10 @@
     /* Mobile: 1 card visível por vez */
     @media (max-width: 768px) {
       .gift-card            { flex: 0 0 100%; }
-      .carousel-btn.prev    { left: -16px; }
-      .carousel-btn.next    { right: -16px; }
+      /* Setas dentro da tela no celular (antes ficavam cortadas) */
+      .carousel-btn         { width: 40px; height: 40px; font-size: 1.2rem; background: rgba(255,255,255,0.92); }
+      .carousel-btn.prev    { left: 4px; }
+      .carousel-btn.next    { right: 4px; }
     }
 
     /* Tablet: 2 cards visíveis por vez */
