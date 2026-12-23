@@ -2056,11 +2056,15 @@
           if (Math.abs(delta) > 40) goToPage(currentPage + (delta > 0 ? 1 : -1));
         });
 
-        // Recalcula ao redimensionar a janela (mudança de breakpoint)
+        // Recalcula só quando a LARGURA muda (mudança de breakpoint).
+        // No celular, rolar a página mostra/esconde a barra do navegador
+        // e dispara "resize" só de altura — isso não pode resetar o carrossel.
+        let lastWidth = window.innerWidth;
         window.addEventListener('resize', () => {
-          currentPage = 0;
+          if (window.innerWidth === lastWidth) return;
+          lastWidth = window.innerWidth;
           buildDots();
-          goToPage(0);
+          goToPage(Math.min(currentPage, getTotalPages() - 1));
         });
 
         // Inicialização
