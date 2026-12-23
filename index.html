@@ -1,83 +1,5 @@
-﻿<!DOCTYPE html>
-<!--
-  =====================================================================
-  CONVITE DE CASAMENTO — Iza & Felipe
-  =====================================================================
-  Descrição : Página de convite com RSVP integrado ao Google Sheets
-  Data      : 19 de junho de 2027
-  Local     : Espaço Royal Palace — São Gonçalo do Pará/MG
-
-  INTEGRAÇÃO COM GOOGLE SHEETS
-  ─────────────────────────────────────────────────────────────────────
-  Os dados do formulário RSVP são enviados via form POST para um
-  Google Apps Script, que os grava na planilha abaixo:
-    https://docs.google.com/spreadsheets/d/10w2B86vE5Kc_MDj1DDn7iY0ZnYVUjhgBz2q1nLG3Ozc/edit
-
-  Estrutura da planilha (a partir da linha 2):
-    Coluna A → Nome completo
-    Coluna B → Acompanhantes
-    Coluna C → Telefone / WhatsApp
-    Coluna D → Confirmação de presença
-    Coluna E → Mensagem opcional
-    Coluna F → E-mail do convidado
-    Coluna G → Data e hora da resposta
-
-  CÓDIGO DO APPS SCRIPT (Extensões → Apps Script na planilha)
-  ─────────────────────────────────────────────────────────────────────
-  const SHEET_ID   = '10w2B86vE5Kc_MDj1DDn7iY0ZnYVUjhgBz2q1nLG3Ozc';
-  const SHEET_NAME = 'Página1'; // ajuste se o nome da aba for diferente
-
-  function doPost(e) {
-    try {
-      const ss    = SpreadsheetApp.openById(SHEET_ID);
-      const sheet = ss.getSheetByName(SHEET_NAME) || ss.getActiveSheet();
-      const email = (e.parameter.email || '').trim();
-      const nome = (e.parameter.nome || '').trim();
-      const confirmacao = e.parameter.confirmacao || '';
-      sheet.appendRow([
-        nome,                                      // Coluna A — Nome completo
-        e.parameter.acompanhantes || '',           // Coluna B — Acompanhantes
-        e.parameter.telefone || '',                // Coluna C — Telefone
-        confirmacao,                               // Coluna D — Confirmação
-        e.parameter.mensagem || '',                // Coluna E — Mensagem
-        email,                                     // Coluna F — E-mail
-        new Date()                                 // Coluna G — Data e hora da resposta
-      ]);
-
-      if (email) {
-        const resposta = confirmacao === 'Confirmado'
-          ? 'Será uma alegria celebrar esse dia com você!'
-          : 'Agradecemos por nos avisar. Sentiremos sua falta!';
-        const body = `Olá, ${nome}!\n\nRecebemos sua resposta para o casamento de Iza & Felipe.\nSua resposta: ${confirmacao}.\n\n${resposta}\n\n19 de junho de 2027, às 16h\nEspaço Royal Palace — São Gonçalo do Pará/MG\n\nCom carinho,\nIza & Felipe`;
-        MailApp.sendEmail({
-          to: email,
-          subject: 'Confirmação do RSVP — Iza & Felipe',
-          body: body,
-          name: 'Iza & Felipe'
-        });
-      }
-
-      return ContentService.createTextOutput('ok')
-        .setMimeType(ContentService.MimeType.TEXT);
-    } catch (err) {
-      return ContentService.createTextOutput('error: ' + err.message)
-        .setMimeType(ContentService.MimeType.TEXT);
-    }
-  }
-  function doGet() {
-    return ContentService.createTextOutput('Web App ativa!');
-  }
-
-  COMO PUBLICAR O APPS SCRIPT
-  ─────────────────────────────────────────────────────────────────────
-  1. Cole o código acima no editor do Apps Script
-  2. Implantar → Nova implantação → Tipo: "Aplicativo da Web"
-  3. Executar como: "Eu (seu e-mail)"
-  4. Quem tem acesso: "Qualquer pessoa"
-  5. Clique em "Implantar" e copie a URL gerada
-  6. Cole a URL em weddingConfig.sheetsUrl (no <script> no fim do body)
-  =====================================================================
--->
+<!DOCTYPE html>
+<!-- Convite de casamento — Iza & Felipe — 19 de junho de 2027 -->
 <html lang="pt-BR">
 
 <!-- ================================================================
@@ -1095,7 +1017,7 @@
                    alt="Iza e Felipe no primeiro encontro" loading="lazy">
             </div>
             <div class="timeline-text">
-              <h3>O ínicio de tudo</h3>
+              <h3>O início de tudo</h3>
               <p>Foi naquele dia que nossas histórias começaram a se cruzar. Um olhar, um sorriso, e algo especial nasceu entre nós.</p>
             </div>
           </div>
@@ -1189,11 +1111,11 @@
           <h3>Cerimônia</h3>
           <p class="info-time">16:00</p>
           <p class="info-location">Espaço Royal Palace Buritis</p>
-          <p class="info-address">São Gonçalo do Pará/MG</p>
+          <p class="info-address">Rua Padre Sebastião Gontijo — São Gonçalo do Pará/MG</p>
           <!-- Aviso de pontualidade -->
           <p class="info-notice">⏰ Pedimos que chegue com <strong>30 minutos de antecedência</strong> para que possamos iniciar no horário.</p>
           <a class="btn btn-info"
-             href="https://www.google.com/maps/search/?api=1&query=Espaço+Royal+Palace+São+Gonçalo+do+Pará+MG"
+             href="https://www.google.com/maps/search/?api=1&query=Espaço+Royal+Palace+Buritis+Rua+Padre+Sebastião+Gontijo+São+Gonçalo+do+Pará+MG"
              target="_blank" rel="noopener">
             Como chegar
           </a>
@@ -1204,11 +1126,11 @@
           <h3>Recepção</h3>
           <p class="info-time">18:00</p>
           <p class="info-location">Espaço Royal Palace Buritis</p>
-          <p class="info-address">São Gonçalo do Pará/MG</p>
+          <p class="info-address">Rua Padre Sebastião Gontijo — São Gonçalo do Pará/MG</p>
           <!-- Aviso de pontualidade -->
           <p class="info-notice">💃🕺 Esperamos que todos se <strong>divirtam muito e aproveitem cada momento</strong> do nosso dia especial!</p>
           <a class="btn btn-info"
-             href="https://www.google.com/maps/search/?api=1&query=Espaço+Royal+Palace+São+Gonçalo+do+Pará+MG"
+             href="https://www.google.com/maps/search/?api=1&query=Espaço+Royal+Palace+Buritis+Rua+Padre+Sebastião+Gontijo+São+Gonçalo+do+Pará+MG"
              target="_blank" rel="noopener">
             Como chegar
           </a>
