@@ -661,8 +661,6 @@
     .gifts-track-container {
       overflow: hidden;
       border-radius: 12px;
-      /* Arrastar na horizontal é do carrossel; vertical continua rolando a página */
-      touch-action: pan-y;
     }
 
     /* Faixa interna — flex sem quebra; movida via translateX pelo JS */
@@ -2040,12 +2038,22 @@
         btnPrev.addEventListener('click', () => goToPage(currentPage - 1));
         btnNext.addEventListener('click', () => goToPage(currentPage + 1));
 
-        // Suporte a swipe em touch (mobile)
-        let touchStartX = 0;
-        track.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
-        track.addEventListener('touchend',   e => {
+        // Suporte a swipe (mobile): arrastar na horizontal troca o card
+        // sem arrastar a página; na vertical, a página rola normalmente.
+        let touchStartX = 0, touchStartY = 0;
+        track.addEventListener('touchstart', e => {
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        }, { passive: true });
+        track.addEventListener('touchmove', e => {
+          const dx = Math.abs(e.touches[0].clientX - touchStartX);
+          const dy = Math.abs(e.touches[0].clientY - touchStartY);
+          // Gesto predominantemente horizontal: impede a página de arrastar junto
+          if (dx > dy && dx > 10) e.preventDefault();
+        }, { passive: false });
+        track.addEventListener('touchend', e => {
           const delta = touchStartX - e.changedTouches[0].clientX;
-          if (Math.abs(delta) > 50) goToPage(currentPage + (delta > 0 ? 1 : -1));
+          if (Math.abs(delta) > 40) goToPage(currentPage + (delta > 0 ? 1 : -1));
         });
 
         // Recalcula ao redimensionar a janela (mudança de breakpoint)
