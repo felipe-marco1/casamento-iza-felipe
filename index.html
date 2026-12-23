@@ -14,6 +14,7 @@
   <meta property="og:title"       content="Iza & Felipe - Estamos nos casando!">
   <meta property="og:description" content="Você está convidado para celebrar o casamento de Iza e Felipe.">
   <meta property="og:type"        content="website">
+  <meta property="og:url"         content="https://felipe-marco1.github.io/casamento-iza-felipe/">
   <meta property="og:image"       content="https://images.unsplash.com/photo-1519741497674-611481863552?w=1200&h=630&fit=crop">
 
   <title>Iza & Felipe — Estamos nos casando!</title>
@@ -1164,7 +1165,7 @@
           <label for="guestPhone" class="form-label">Telefone/WhatsApp *</label>
           <input type="tel" id="guestPhone" class="form-input" required
                  placeholder="(00) 00000-0000">
-          <span class="form-error">Por favor, informe seu telefone.</span>
+          <span class="form-error">Informe um telefone válido com DDD, ex.: (37) 99999-9999.</span>
         </div>
 
 
@@ -1178,6 +1179,7 @@
         <div class="form-group">
           <label for="guestsCount" class="form-label">Número de acompanhantes</label>
           <input type="number" id="guestsCount" class="form-input" min="0" max="10" value="0">
+          <span class="form-error">Informe um número de acompanhantes entre 0 e 10.</span>
         </div>
 
         <div class="form-group">
@@ -1214,7 +1216,7 @@
       <div class="success-message" id="successMessage" role="status" aria-live="polite">
         <div class="success-icon">✓</div>
         <h3>Obrigado!</h3>
-        <p>Seu RSVP foi enviado. A confirmação será enviada para o e-mail informado; se não chegar em alguns minutos, confira a caixa de spam.</p>
+        <p>Seu RSVP foi enviado e registrado. Se precisar alterar alguma informação, fale com os noivos pelo WhatsApp.</p>
       </div>
     </div>
   </section>
@@ -1609,7 +1611,7 @@
     const weddingConfig = {
       brideName:  'Iza',
       groomName:  'Felipe',
-      weddingDate: '2027-06-19T16:00:00',
+      weddingDate: '2027-06-19T16:00:00-03:00',
       pixKeys: {
         'R$ 50,00':  '00020126620014br.gov.bcb.pix0114+55379917302650222Casamento Felipe e Iza520400005303986540550.005802BR5917Iza Bell Vitorino6009Sao Paulo62220518daqr277706121394836304ED60',
         'R$ 70,00':  '00020126630014br.gov.bcb.pix0114+55379917302650223Casamento Felipe e Iza 520400005303986540570.005802BR5917Iza Bell Vitorino6009Sao Paulo62220518daqr277706129612886304F147',
@@ -1796,6 +1798,7 @@
 
         // Exibe confirmação visual por 3 segundos
         const pixMessage = $('#pixMessage');
+        pixMessage.textContent = 'Código Pix copiado! É só colar no app do seu banco.';
         pixMessage.classList.add('show');
         setTimeout(() => pixMessage.classList.remove('show'), 3000);
       });
@@ -1818,6 +1821,19 @@
           group.classList.toggle('error', isEmpty);
           if (isEmpty) isValid = false;
         });
+
+        // Valida formato do telefone (10 a 13 dígitos, com ou sem +55)
+        const phoneDigits = phoneInput.value.replace(/\D/g, '');
+        const invalidPhone = phoneDigits.length < 10 || phoneDigits.length > 13;
+        phoneInput.closest('.form-group').classList.toggle('error', invalidPhone);
+        if (invalidPhone) isValid = false;
+
+        // Valida número de acompanhantes (0 a 10)
+        const countInput = $('#guestsCount');
+        const countValue = Number(countInput.value);
+        const invalidCount = !Number.isInteger(countValue) || countValue < 0 || countValue > 10;
+        countInput.closest('.form-group').classList.toggle('error', invalidCount);
+        if (invalidCount) isValid = false;
 
         const emailGroup = emailInput.closest('.form-group');
         const invalidEmail = !emailInput.value.trim() || !emailInput.validity.valid;
@@ -1850,44 +1866,26 @@
           mensagem:      $('#guestMessage').value.trim()
         };
 
-        // — Envio para o Google Sheets via iframe oculto —
-        // Técnica: form POST para um iframe invisível contorna a
-        // restrição de CORS do Apps Script sem exigir preflight.
+        // — Envio para o Google Sheets —
+        // fetch com no-cors: a resposta é opaca (não dá para ler o
+        // retorno do Apps Script), mas aguardamos a conclusão da
+        // requisição e tratamos falha de rede mostrando erro ao
+        // convidado, em vez de exibir sucesso incondicional.
         try {
-          // Cria (ou reutiliza) o iframe oculto
-          let iframe = document.getElementById('hidden_iframe');
-          if (!iframe) {
-            iframe          = document.createElement('iframe');
-            iframe.name     = 'hidden_iframe';
-            iframe.id       = 'hidden_iframe';
-            iframe.style.display = 'none';
-            document.body.appendChild(iframe);
-          }
-
-          // Cria o form dinamicamente e injeta os campos como hidden inputs
-          const form    = document.createElement('form');
-          form.method   = 'POST';
-          form.action   = weddingConfig.sheetsUrl;
-          form.target   = 'hidden_iframe'; // faz o submit dentro do iframe
-
-          Object.entries(payload).forEach(([key, value]) => {
-            const input = document.createElement('input');
-            input.type  = 'hidden';
-            input.name  = key;
-            input.value = value;
-            form.appendChild(input);
+          await fetch(weddingConfig.sheetsUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            body: new URLSearchParams(payload)
           });
-
-          document.body.appendChild(form);
-          form.submit();
-          document.body.removeChild(form); // limpa o DOM após o submit
         } catch (err) {
           console.warn('Erro ao enviar para o Google Sheets:', err);
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Confirmar presença';
+          alert('Não conseguimos enviar sua confirmação agora. Verifique sua conexão e tente novamente, ou avise os noivos pelo WhatsApp.');
+          return;
         }
 
-        // — Exibe mensagem de sucesso independentemente do retorno —
-        // (o iframe não expõe o resultado por política CORS, mas o
-        // Apps Script registra a linha na planilha normalmente)
+        // — Exibe mensagem de sucesso após o envio concluir —
         e.target.style.display = 'none';
         const successMessage = $('#successMessage');
         successMessage.classList.add('show');
