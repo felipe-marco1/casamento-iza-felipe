@@ -1,0 +1,2130 @@
+﻿<!DOCTYPE html>
+<!--
+  =====================================================================
+  CONVITE DE CASAMENTO — Iza & Felipe
+  =====================================================================
+  Descrição : Página de convite com RSVP integrado ao Google Sheets
+  Data      : 19 de junho de 2027
+  Local     : Espaço Royal Palace — São Gonçalo do Pará/MG
+
+  INTEGRAÇÃO COM GOOGLE SHEETS
+  ─────────────────────────────────────────────────────────────────────
+  Os dados do formulário RSVP são enviados via form POST para um
+  Google Apps Script, que os grava na planilha abaixo:
+    https://docs.google.com/spreadsheets/d/10w2B86vE5Kc_MDj1DDn7iY0ZnYVUjhgBz2q1nLG3Ozc/edit
+
+  Estrutura da planilha (a partir da linha 2):
+    Coluna A → Nome completo
+    Coluna B → Acompanhantes
+    Coluna C → Telefone / WhatsApp
+    Coluna D → Confirmação de presença
+    Coluna E → Mensagem opcional
+    Coluna F → E-mail do convidado
+    Coluna G → Data e hora da resposta
+
+  CÓDIGO DO APPS SCRIPT (Extensões → Apps Script na planilha)
+  ─────────────────────────────────────────────────────────────────────
+  const SHEET_ID   = '10w2B86vE5Kc_MDj1DDn7iY0ZnYVUjhgBz2q1nLG3Ozc';
+  const SHEET_NAME = 'Página1'; // ajuste se o nome da aba for diferente
+
+  function doPost(e) {
+    try {
+      const ss    = SpreadsheetApp.openById(SHEET_ID);
+      const sheet = ss.getSheetByName(SHEET_NAME) || ss.getActiveSheet();
+      const email = (e.parameter.email || '').trim();
+      const nome = (e.parameter.nome || '').trim();
+      const confirmacao = e.parameter.confirmacao || '';
+      sheet.appendRow([
+        nome,                                      // Coluna A — Nome completo
+        e.parameter.acompanhantes || '',           // Coluna B — Acompanhantes
+        e.parameter.telefone || '',                // Coluna C — Telefone
+        confirmacao,                               // Coluna D — Confirmação
+        e.parameter.mensagem || '',                // Coluna E — Mensagem
+        email,                                     // Coluna F — E-mail
+        new Date()                                 // Coluna G — Data e hora da resposta
+      ]);
+
+      if (email) {
+        const resposta = confirmacao === 'Confirmado'
+          ? 'Será uma alegria celebrar esse dia com você!'
+          : 'Agradecemos por nos avisar. Sentiremos sua falta!';
+        const body = `Olá, ${nome}!\n\nRecebemos sua resposta para o casamento de Iza & Felipe.\nSua resposta: ${confirmacao}.\n\n${resposta}\n\n19 de junho de 2027, às 16h\nEspaço Royal Palace — São Gonçalo do Pará/MG\n\nCom carinho,\nIza & Felipe`;
+        MailApp.sendEmail({
+          to: email,
+          subject: 'Confirmação do RSVP — Iza & Felipe',
+          body: body,
+          name: 'Iza & Felipe'
+        });
+      }
+
+      return ContentService.createTextOutput('ok')
+        .setMimeType(ContentService.MimeType.TEXT);
+    } catch (err) {
+      return ContentService.createTextOutput('error: ' + err.message)
+        .setMimeType(ContentService.MimeType.TEXT);
+    }
+  }
+  function doGet() {
+    return ContentService.createTextOutput('Web App ativa!');
+  }
+
+  COMO PUBLICAR O APPS SCRIPT
+  ─────────────────────────────────────────────────────────────────────
+  1. Cole o código acima no editor do Apps Script
+  2. Implantar → Nova implantação → Tipo: "Aplicativo da Web"
+  3. Executar como: "Eu (seu e-mail)"
+  4. Quem tem acesso: "Qualquer pessoa"
+  5. Clique em "Implantar" e copie a URL gerada
+  6. Cole a URL em weddingConfig.sheetsUrl (no <script> no fim do body)
+  =====================================================================
+-->
+<html lang="pt-BR">
+
+<!-- ================================================================
+     HEAD — metadados, fontes e estilos
+     ================================================================ -->
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- SEO e compartilhamento em redes sociais (Open Graph) -->
+  <meta name="description" content="Convite de casamento de Iza & Felipe. Estamos nos casando! Confira todos os detalhes do nosso grande dia.">
+  <meta property="og:title"       content="Iza & Felipe - Estamos nos casando!">
+  <meta property="og:description" content="Você está convidado para celebrar o casamento de Iza e Felipe.">
+  <meta property="og:type"        content="website">
+  <meta property="og:image"       content="https://images.unsplash.com/photo-1519741497674-611481863552?w=1200&h=630&fit=crop">
+
+  <title>Iza & Felipe — Estamos nos casando!</title>
+
+  <!-- Favicon em SVG inline (emoji de aliança) -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💍</text></svg>">
+
+  <!-- Google Fonts: Cormorant Garamond (serifada, títulos) + Montserrat (sans, texto) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    /* ================================================================
+       TOKENS DE DESIGN — variáveis CSS reutilizadas em todo o projeto
+       ================================================================ */
+    :root {
+      /* Paleta de cores */
+      --off:        #fdf6f0;               /* fundo principal — branco rosado */
+      --beige:      #f5ebe0;               /* fundo de seções alternadas — areia quente */
+      --champ:      #e8c9a8;               /* terracota claro — detalhes suaves */
+      --olive:      #a0522d;               /* siena — tom médio de terracota */
+      --olive-dark: #7a3b1e;               /* terracota escuro — títulos */
+      --gold:       #c1632f;               /* terracota vivo — destaque principal */
+      --gold-light: #d4845a;               /* terracota claro — hero */
+      --text:       #3d2314;               /* marrom escuro — texto corrido */
+      --muted:      #7a5c4a;               /* marrom médio — texto secundário */
+      --white:      #fff;
+      --shadow:     rgba(122, 59, 30, 0.10); /* sombra aquecida */
+
+      /* Famílias tipográficas */
+      --serif: 'Cormorant Garamond', Georgia, serif;
+      --sans:  'Montserrat', Arial, sans-serif;
+
+      /* Durações de animação */
+      --fast:   0.2s ease;
+      --medium: 0.3s ease;
+      --slow:   0.5s ease;
+    }
+
+    /* ================================================================
+       RESET E BASE
+       ================================================================ */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      font-family: var(--sans);
+      font-weight: 300;
+      line-height: 1.6;
+      color: var(--text);
+      background: var(--off);
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: var(--serif);
+      font-weight: 500;
+      line-height: 1.3;
+    }
+
+    p {
+      color: var(--muted);
+      line-height: 1.8;
+    }
+
+    /* ================================================================
+       UTILITÁRIOS GLOBAIS
+       ================================================================ */
+
+    /* Container central com largura máxima */
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: auto;
+      padding: 0 2rem;
+    }
+
+    /* Seções animadas com IntersectionObserver (ver JS) */
+    .section {
+      padding: 6rem 0;
+      }
+
+    /* Título de seção com linha decorativa dourada abaixo */
+    .section-title {
+      text-align: center;
+      color: var(--olive-dark);
+      font-size: clamp(2rem, 4vw, 3rem);
+      margin: 0 auto 0.5rem;
+      display: table; /* necessário para o ::after centralizar corretamente */
+    }
+    .section-title::after {
+      content: '';
+      display: block;
+      width: 60px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      margin: 1rem auto 0;
+    }
+
+    .section-subtitle {
+      text-align: center;
+      color: var(--olive);
+      font-size: 1.1rem;
+      font-style: italic;
+      margin-bottom: 4rem;
+    }
+
+    /* Componente de botão base (estendido por modificadores abaixo) */
+    .btn {
+      display: inline-block;
+      border: 0;
+      border-radius: 4px;
+      padding: 1rem 2.5rem;
+      font: 500 0.95rem var(--sans);
+      letter-spacing: 1px;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all var(--medium);
+    }
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(122, 59, 30, 0.3);
+    }
+
+    /* Acessibilidade — foco visível em elementos interativos */
+    a:focus,
+    button:focus,
+    input:focus,
+    textarea:focus {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    /* ================================================================
+       NAVBAR — barra de navegação fixa no topo
+       ================================================================ */
+    .navbar {
+      position: fixed;
+      inset: 0 0 auto;             /* ocupa toda a largura no topo */
+      z-index: 1000;
+      background: rgba(250, 249, 247, 0.95);
+      backdrop-filter: blur(10px); /* desfoque do conteúdo atrás */
+      box-shadow: 0 2px 20px var(--shadow);
+    }
+
+    .nav-container {
+      max-width: 1200px;
+      margin: auto;
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .nav-logo {
+      font: 600 1.3rem var(--serif);
+      letter-spacing: 1px;
+      color: var(--olive-dark);
+      text-decoration: none;
+    }
+
+    .nav-menu {
+      display: flex;
+      gap: 2rem;
+      list-style: none;
+    }
+
+    .nav-link {
+      font-size: 0.9rem;
+      color: var(--text);
+      text-decoration: none;
+      position: relative;
+    }
+    /* Underline animado ao hover */
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: -5px;
+      width: 0;
+      height: 1px;
+      background: var(--gold);
+      transition: width var(--medium);
+    }
+    .nav-link:hover               { color: var(--gold); }
+    .nav-link:hover::after        { width: 100%; }
+
+    /* Botão hambúrguer — visível apenas em mobile */
+    .nav-toggle {
+      display: none;
+      background: none;
+      border: 0;
+      padding: 0.5rem;
+      cursor: pointer;
+    }
+
+    /* Ícone hambúrguer formado por três linhas CSS */
+    .hamburger,
+    .hamburger::before,
+    .hamburger::after {
+      display: block;
+      width: 24px;
+      height: 2px;
+      background: var(--olive-dark);
+      position: relative;
+      transition: var(--medium);
+    }
+    .hamburger::before,
+    .hamburger::after {
+      content: '';
+      position: absolute;
+      left: 0;
+    }
+    .hamburger::before { top: -7px; }
+    .hamburger::after  { bottom: -7px; }
+
+    /* Transforma o hambúrguer em X quando o menu está aberto */
+    .nav-toggle.active .hamburger               { background: transparent; }
+    .nav-toggle.active .hamburger::before       { top: 0; transform: rotate(45deg); }
+    .nav-toggle.active .hamburger::after        { bottom: 0; transform: rotate(-45deg); }
+
+    /* ================================================================
+       HERO — seção inicial em tela cheia com imagem de fundo
+       ================================================================ */
+    .hero {
+      height: 100vh;
+      min-height: 700px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      position: relative;
+      background: url('https://images.unsplash.com/photo-1519741497674-611481863552?w=1920&h=1080&fit=crop')
+                  center / cover;
+    }
+    /* Overlay gradiente para legibilidade do texto */
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(90, 40, 20, 0.72), rgba(122, 59, 30, 0.52));
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 1;
+      color: var(--white);
+      padding: 2rem;
+    }
+
+    .hero-subtitle {
+      color: var(--champ);
+      font-size: 1.2rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-bottom: 2rem;
+    }
+
+    .hero-title {
+      font-size: clamp(3rem, 8vw, 6rem);
+      color: var(--white);
+      margin-bottom: 1rem;
+    }
+    .hero-title span    { display: block; }
+    .hero-ampersand     { font-size: 3rem; color: var(--gold-light); }
+
+    .hero-date {
+      color: var(--champ);
+      font-size: 1.3rem;
+      letter-spacing: 2px;
+      margin-bottom: 4rem;
+    }
+
+    /* Contador regressivo */
+    .countdown {
+      display: flex;
+      justify-content: center;
+      gap: 2rem;
+      flex-wrap: wrap;
+      margin-bottom: 2rem;
+    }
+    .countdown-item {
+      min-width: 80px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .countdown-number {
+      font: 600 3rem/1 var(--serif);
+      color: var(--white);
+    }
+    .countdown-label {
+      color: var(--champ);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-top: 0.5rem;
+    }
+
+    /* Botão CTA do hero */
+    .btn-hero {
+      color: var(--white);
+      background: transparent;
+      border: 2px solid var(--white);
+      margin-top: 2rem;
+    }
+    .btn-hero:hover {
+      background: var(--white);
+      color: var(--olive-dark);
+      transform: translateY(-3px);
+    }
+
+    /* ================================================================
+       SEÇÕES COM FUNDO BEGE (história, informações, presentes)
+       ================================================================ */
+    .historia,
+    .informacoes,
+    .presentes {
+      background: var(--beige);
+    }
+
+    /* ================================================================
+       TIMELINE — história do casal
+       ================================================================ */
+    .timeline {
+      max-width: 900px;
+      margin: auto;
+      position: relative;
+    }
+    /* Linha vertical central */
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 2px;
+      height: 100%;
+      background: linear-gradient(var(--gold), var(--olive));
+    }
+
+    .timeline-item {
+      position: relative;
+      margin-bottom: 6rem;
+    }
+
+    /* Badge do ano, posicionado sobre a linha */
+    .timeline-marker {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+    }
+    .timeline-year {
+      display: inline-block;
+      background: var(--gold);
+      color: var(--white);
+      padding: 0.5rem 1.2rem;
+      border-radius: 50px;
+      font: 600 1.1rem var(--serif);
+      box-shadow: 0 4px 15px rgba(193, 99, 47, 0.4);
+    }
+
+    /* Conteúdo do item: imagem + texto lado a lado */
+    .timeline-content {
+      display: flex;
+      align-items: center;
+      gap: 4rem;
+      padding: 0 20%;
+    }
+    /* Itens ímpares invertem a ordem (zigue-zague) */
+    .timeline-item:nth-child(odd) .timeline-content {
+      flex-direction: row-reverse;
+    }
+
+    .timeline-image {
+      flex: 1;
+      overflow: hidden;
+      border-radius: 12px;
+      box-shadow: 0 10px 40px var(--shadow);
+    }
+    .timeline-image img {
+      width: 100%;
+      height: 300px;
+      display: block;
+      object-fit: cover;
+    }
+
+    .timeline-text          { flex: 1; }
+    .timeline-text h3       { color: var(--olive-dark); margin-bottom: 1rem; }
+    .timeline-text p        { font-size: 1.05rem; }
+
+    /* ================================================================
+       GALERIA DE FOTOS
+       ================================================================ */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem;
+    }
+
+    .gallery-item {
+      height: 350px;
+      overflow: hidden;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 5px 20px var(--shadow);
+    }
+    .gallery-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform var(--slow);
+    }
+    .gallery-item:hover img { transform: scale(1.06); }
+
+    /* ================================================================
+       LIGHTBOX — visualização de foto ampliada
+       ================================================================ */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      overflow-y: auto;
+      z-index: 2000;
+      background: rgba(0, 0, 0, 0.95);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity var(--medium), visibility var(--medium);
+    }
+    .lightbox.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .lightbox-image {
+      max-width: 90%;
+      max-height: 90%;
+      object-fit: contain;
+    }
+
+    .lightbox-close {
+      position: absolute;
+      top: 20px;
+      right: 30px;
+      background: none;
+      border: 0;
+      cursor: pointer;
+      font-size: 3rem;
+      color: var(--white);
+    }
+
+    .lightbox-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(255, 255, 255, 0.1);
+      border: 0;
+      color: var(--white);
+      font-size: 2rem;
+      padding: 1rem 1.5rem;
+      cursor: pointer;
+    }
+    .lightbox-prev { left: 20px; }
+    .lightbox-next { right: 20px; }
+
+    /* ================================================================
+       CARDS DE INFORMAÇÕES (cerimônia e recepção)
+       ================================================================ */
+    .info-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 4rem;
+      max-width: 900px;
+      margin: auto;
+    }
+
+    /* Estilo base compartilhado: card branco com sombra */
+    .info-card,
+    .rsvp-form,
+    .gift-card,
+    .success-message {
+      background: var(--white);
+      border-radius: 12px;
+      box-shadow: 0 10px 40px var(--shadow);
+    }
+
+    .info-card {
+      text-align: center;
+      padding: 4rem 2rem;
+    }
+    .info-icon      { font-size: 3rem; margin-bottom: 1rem; }
+    .info-card h3   { color: var(--olive-dark); margin-bottom: 2rem; }
+    .info-time      { font: 600 1.3rem var(--serif); color: var(--gold); margin-bottom: 0.5rem; }
+    .info-location  { font-weight: 500; color: var(--text); margin-bottom: 0.5rem; }
+    .info-address   { font-size: 0.95rem; margin-bottom: 1rem; }
+
+    /* Aviso de pontualidade — destaque sutil abaixo do endereço */
+    .info-notice {
+      font-size: 0.9rem;
+      color: var(--olive-dark);
+      background: var(--beige);
+      border-left: 3px solid var(--gold);
+      border-radius: 4px;
+      padding: 0.7rem 1rem;
+      margin-bottom: 2rem;
+      line-height: 1.5;
+    }
+
+    .btn-info,
+    .btn-gift {
+      background: var(--olive);
+      color: var(--white);
+      padding: 0.9rem 2rem;
+    }
+
+    /* ================================================================
+       FORMULÁRIO RSVP — confirmação de presença
+       ================================================================ */
+    .rsvp-text,
+    .presentes-text {
+      max-width: 700px;
+      margin: 0 auto 4rem;
+      text-align: center;
+      font-size: 1.1rem;
+    }
+
+    .rsvp-form {
+      max-width: 600px;
+      margin: auto;
+      padding: 4rem;
+    }
+
+    .form-group  { margin-bottom: 2rem; }
+
+    .form-label {
+      display: block;
+      font-weight: 500;
+      color: var(--olive-dark);
+      margin-bottom: 0.5rem;
+      font-size: 0.95rem;
+    }
+
+    .form-input,
+    .form-textarea {
+      width: 100%;
+      padding: 1rem 1.2rem;
+      font: 1rem var(--sans);
+      border: 1px solid var(--champ);
+      border-radius: 4px;
+      background: var(--off);
+      color: var(--text);
+    }
+    .form-input:focus,
+    .form-textarea:focus {
+      outline: 2px solid var(--gold);
+      outline-offset: 1px;
+    }
+
+    .form-textarea {
+      resize: vertical;
+      min-height: 120px;
+    }
+
+    /* Mensagem de erro inline por campo */
+    .form-error { display: none; color: #d32f2f; font-size: 0.85rem; margin-top: 0.5rem; }
+    .form-group.error .form-input,
+    .form-group.error .form-textarea { border-color: #d32f2f; }
+    .form-group.error .form-error    { display: block; }
+
+    /* Opções de rádio estilizadas */
+    .radio-group  { display: flex; flex-direction: column; gap: 1rem; }
+    .radio-option {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      cursor: pointer;
+      padding: 1rem;
+      border-radius: 4px;
+    }
+    .radio-option:hover             { background: var(--beige); }
+    .radio-option input             { width: 20px; height: 20px; accent-color: var(--gold); }
+
+    /* Botão de envio do formulário */
+    .btn-rsvp {
+      width: 100%;
+      background: var(--gold);
+      color: var(--white);
+      padding: 1.2rem;
+    }
+
+    /* Mensagem de sucesso exibida após envio */
+    .success-message {
+      display: none;
+      max-width: 600px;
+      margin: 4rem auto 0;
+      padding: 4rem;
+      text-align: center;
+    }
+    .success-message.show { display: block; }
+
+    .success-icon {
+      width: 80px;
+      height: 80px;
+      margin: 0 auto 2rem;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--gold);
+      color: var(--white);
+      font-size: 3rem;
+    }
+
+    /* ================================================================
+       LISTA DE PRESENTES
+       ================================================================ */
+    /* ── Wrapper do carrossel de presentes ── */
+    .gifts-carousel-wrapper {
+      position: relative;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    /* Faixa deslizante — overflow oculto para cortar os cards fora da view */
+    .gifts-track-container {
+      overflow: hidden;
+      border-radius: 12px;
+    }
+
+    /* Faixa interna — flex sem quebra; movida via translateX pelo JS */
+    .gifts-track {
+      display: flex;
+      gap: 2rem;
+      transition: transform 0.45s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      will-change: transform; /* dica ao browser para usar GPU */
+    }
+
+    /* Cada card ocupa exatamente 1/3 da largura (menos gaps) */
+    .gift-card {
+      display: flex;
+      flex-direction: column;
+      flex: 0 0 calc((100% - 4rem) / 3); /* 3 cards visíveis por vez */
+      overflow: hidden;
+      border-radius: 12px;
+      box-shadow: 0 10px 40px var(--shadow);
+      background: var(--white);
+      transition: transform var(--medium), box-shadow var(--medium);
+    }
+    .gift-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 18px 50px rgba(0,0,0,0.13);
+    }
+
+    .gift-image             { height: 200px; overflow: hidden; }
+    .gift-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform var(--slow);
+    }
+    .gift-card:hover img    { transform: scale(1.06); }
+
+    .gift-content           { display: flex; flex: 1; flex-direction: column; text-align: center; padding: 2rem; }
+    .gift-title             { display: flex; min-height: 4.2em; align-items: center; justify-content: center; font-size: 1.3rem; color: var(--olive-dark); margin-bottom: 0.5rem; }
+    .gift-description       { min-height: 3.6em; font-size: 0.95rem; margin-bottom: 1rem; }
+    .gift-value             { margin-top: auto; font: 600 1.5rem var(--serif); color: var(--gold); margin-bottom: 2rem; }
+    .btn-gift               { width: 100%; }
+
+    /* Botões de navegação lateral do carrossel */
+    .carousel-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 10;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 2px solid var(--gold);
+      background: var(--white);
+      color: var(--gold);
+      font-size: 1.4rem;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 16px var(--shadow);
+      transition: background var(--fast), color var(--fast), opacity var(--fast);
+    }
+    .carousel-btn:hover     { background: var(--gold); color: var(--white); }
+    .carousel-btn:disabled  { opacity: 0.3; cursor: default; pointer-events: none; }
+    .carousel-btn.prev      { left: -24px; }
+    .carousel-btn.next      { right: -24px; }
+
+    /* Indicadores de página (bolinhas) */
+    .carousel-dots {
+      display: flex;
+      justify-content: center;
+      gap: 0.6rem;
+      margin-top: 2rem;
+    }
+    .carousel-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--champ);
+      border: none;
+      cursor: pointer;
+      transition: background var(--fast), transform var(--fast);
+    }
+    .carousel-dot.active    { background: var(--gold); transform: scale(1.3); }
+
+    /* Mobile: 1 card visível por vez */
+    @media (max-width: 768px) {
+      .gift-card            { flex: 0 0 100%; }
+      .carousel-btn.prev    { left: -16px; }
+      .carousel-btn.next    { right: -16px; }
+    }
+
+    /* Tablet: 2 cards visíveis por vez */
+    @media (min-width: 769px) and (max-width: 1024px) {
+      .gift-card            { flex: 0 0 calc((100% - 2rem) / 2); }
+    }
+
+    /* ================================================================
+       MODAL DE PRESENTE — exibido ao clicar em "Presentear"
+       ================================================================ */
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      overflow-y: auto;
+      z-index: 2000;
+      background: rgba(0, 0, 0, 0.7);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity var(--medium), visibility var(--medium);
+    }
+    .modal.active           { opacity: 1; visibility: visible; }
+
+    .modal-content {
+      position: relative;
+      width: min(100%, 500px);
+      max-height: calc(100vh - 2rem);
+      max-height: calc(100dvh - 2rem);
+      overflow-y: auto;
+      background: var(--white);
+      padding: clamp(1.5rem, 5vw, 4rem);
+      border-radius: 12px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 15px;
+      right: 20px;
+      background: none;
+      border: 0;
+      cursor: pointer;
+      font-size: 2rem;
+      color: var(--muted);
+    }
+
+    .modal-icon             { font-size: 3rem; margin-bottom: 1rem; }
+    .modal-title            { font-size: 1.4rem; color: var(--olive-dark); }
+    .modal-gift-value       { font: 600 2rem var(--serif); color: var(--gold); margin: 2rem 0; }
+    .modal-payment h4       { color: var(--olive-dark); margin-bottom: 0.5rem; }
+
+    /* Container da chave PIX com botão de cópia */
+    .pix-container {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      background: var(--beige);
+      padding: 1rem;
+      border-radius: 4px;
+      margin: 1rem 0;
+    }
+    .pix-key                { flex: 1; min-width: 0; word-break: break-all; overflow-wrap: anywhere; font: 0.95rem monospace; text-align: left; }
+    .btn-copy               { background: var(--gold); color: var(--white); padding: 0.7rem 1.2rem; }
+    .pix-message            { display: none; color: #4caf50; font-size: 0.9rem; }
+    .pix-message.show       { display: block; }
+    .modal-thanks           { color: var(--olive); font-style: italic; margin-top: 1.5rem; }
+
+    /* ================================================================
+       MENSAGEM FINAL — texto dos noivos com foto
+       ================================================================ */
+    .mensagem-content {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      gap: 6rem;
+      max-width: 1000px;
+      margin: auto;
+    }
+
+    .mensagem-image {
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 15px 50px var(--shadow);
+    }
+    .mensagem-image img     { width: 100%; height: 500px; object-fit: cover; display: block; }
+
+    .mensagem-text h2       { font-size: 2rem; color: var(--olive-dark); margin-bottom: 2rem; }
+    .mensagem-text p        { font-size: 1.1rem; margin-bottom: 2rem; }
+    .mensagem-assinatura    { margin-top: 4rem; color: var(--olive); }
+    .mensagem-assinatura strong { font: 1.5rem var(--serif); color: var(--olive-dark); }
+
+    /* ================================================================
+       RODAPÉ
+       ================================================================ */
+    .footer {
+      background: var(--olive-dark);
+      color: var(--white);
+      padding: 6rem 0 4rem;
+    }
+
+    .footer-content         { text-align: center; }
+    .footer-names           { font: 2rem var(--serif); margin-bottom: 1rem; }
+    .footer-ampersand       { color: var(--gold); margin: 0 1rem; }
+    .footer-date            { color: var(--champ); font-size: 1.1rem; margin-bottom: 2rem; }
+    .footer-message         { color: var(--beige); font-style: italic; margin-bottom: 4rem; }
+    .decorative-icon        { font-size: 1.5rem; margin: 0 0.5rem; }
+    .footer-copyright       { color: var(--champ); opacity: 0.7; font-size: 0.85rem; }
+
+    /* ================================================================
+       RESPONSIVIDADE — breakpoints
+       ================================================================ */
+
+    /* Tablet */
+    @media (max-width: 1024px) {
+      /* Timeline passa para layout vertical à esquerda */
+      .timeline::before     { left: 30px; }
+      .timeline-marker      { left: 30px; }
+      .timeline-content     { padding-left: 80px; flex-direction: column !important; gap: 2rem; }
+      .timeline-image       { width: 100%; }
+
+      /* Mensagem final empilha verticalmente */
+      .mensagem-content     { grid-template-columns: 1fr; gap: 4rem; }
+      .mensagem-image img   { height: 350px; }
+    }
+
+    /* Mobile */
+    @media (max-width: 768px) {
+      html { font-size: 15px; }
+
+      .modal-content         { width: 100%; padding: 2rem 1.25rem 1.5rem; }
+      .pix-container         { align-items: stretch; flex-direction: column; gap: 0.75rem; }
+      .btn-copy              { width: 100%; }
+
+      /* Menu mobile — dropdown oculto por padrão, ativado por JS */
+      .nav-menu {
+        position: fixed;
+        top: 70px;
+        left: 0;
+        width: 100%;
+        background: var(--white);
+        display: flex;
+        flex-direction: column;
+        padding: 2rem;
+        gap: 1rem;
+        box-shadow: 0 10px 30px var(--shadow);
+        transform: translateY(-150%);
+        opacity: 0;
+        transition: all var(--medium);
+      }
+      .nav-menu.active      { transform: translateY(0); opacity: 1; }
+      .nav-toggle           { display: block; }
+
+      /* Hero: parallax desativado em mobile (problema de performance) */
+      .hero                 { min-height: 600px; background-attachment: scroll; }
+      .countdown            { gap: 1rem; }
+      .countdown-number     { font-size: 2rem; }
+
+      /* Galeria em 2 colunas */
+      .gallery-grid         { grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
+      .gallery-item         { height: 250px; }
+
+      /* Cards em coluna única */
+      .info-cards,
+      .gifts-grid           { grid-template-columns: 1fr; }
+
+      .rsvp-form            { padding: 2rem; }
+
+      /* Lightbox: botões menores */
+      .lightbox-nav         { padding: 0.8rem 1rem; font-size: 1.5rem; }
+      .lightbox-prev        { left: 10px; }
+      .lightbox-next        { right: 10px; }
+    }
+
+    /* Mobile pequeno */
+    @media (max-width: 480px) {
+      .section              { padding: 4rem 0; }
+      .container            { padding: 0 1rem; }
+      .hero-title           { font-size: 2rem; }
+      .hero-ampersand       { font-size: 2rem; }
+      .countdown-item       { min-width: 60px; }
+      .countdown-number     { font-size: 1.5rem; }
+      .timeline-image img   { height: 200px; }
+      .gallery-item         { height: 200px; }
+      .mensagem-text h2     { font-size: 1.5rem; }
+      .mensagem-text p      { font-size: 1rem; }
+      .footer-names         { font-size: 1.5rem; }
+    }
+  </style>
+</head>
+
+<!-- ================================================================
+     BODY — estrutura da página
+     ================================================================ -->
+<body>
+
+  <!-- ── NAVBAR ──────────────────────────────────────────────────── -->
+  <nav class="navbar" id="navbar">
+    <div class="nav-container">
+      <a href="#hero" class="nav-logo">Iza & Felipe</a>
+
+      <!-- Botão hambúrguer (visível apenas em mobile) -->
+      <button class="nav-toggle" id="navToggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="navMenu">
+        <span class="hamburger"></span>
+      </button>
+
+      <ul class="nav-menu" id="navMenu">
+        <li><a href="#hero"        class="nav-link">Início</a></li>
+        <li><a href="#historia"    class="nav-link">História</a></li>
+        <li><a href="#galeria"     class="nav-link">Galeria</a></li>
+        <li><a href="#informacoes" class="nav-link">Informações</a></li>
+        <li><a href="#rsvp"        class="nav-link">Confirmação de Presença</a></li>
+        <li><a href="#presentes"   class="nav-link">Presentes</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- ── HERO ────────────────────────────────────────────────────── -->
+  <section class="hero" id="hero">
+    <div class="hero-content">
+      <p class="hero-subtitle">Estamos nos casando!</p>
+
+      <h1 class="hero-title">
+        <span>Iza</span>
+        <span class="hero-ampersand">&</span>
+        <span>Felipe</span>
+      </h1>
+
+      <p class="hero-date" id="heroDate">19 de junho de 2027</p>
+
+      <!-- Contador regressivo — números atualizados pelo JS -->
+      <div class="countdown">
+        <div class="countdown-item">
+          <span class="countdown-number" id="days">00</span>
+          <span class="countdown-label">Dias</span>
+        </div>
+        <div class="countdown-item">
+          <span class="countdown-number" id="hours">00</span>
+          <span class="countdown-label">Horas</span>
+        </div>
+        <div class="countdown-item">
+          <span class="countdown-number" id="minutes">00</span>
+          <span class="countdown-label">Minutos</span>
+        </div>
+        <div class="countdown-item">
+          <span class="countdown-number" id="seconds">00</span>
+          <span class="countdown-label">Segundos</span>
+        </div>
+      </div>
+
+      <a href="#historia" class="btn btn-hero">Conheça nossa história ↓</a>
+    </div>
+  </section>
+
+  <!-- ── NOSSA HISTÓRIA ───────────────────────────────────────────── -->
+  <section class="section historia" id="historia">
+    <div class="container">
+      <h2 class="section-title">Nossa História</h2>
+      <p class="section-subtitle">Cada momento nos trouxe até aqui</p>
+
+      <div class="timeline">
+
+        <div class="timeline-item">
+          <div class="timeline-marker"><span class="timeline-year">2020</span></div>
+          <div class="timeline-content">
+            <div class="timeline-image">
+              <img src="fotos/2020 (PRIMEIRA FOTO).jpg"
+                   alt="Iza e Felipe no primeiro encontro" loading="lazy">
+            </div>
+            <div class="timeline-text">
+              <h3>O ínicio de tudo</h3>
+              <p>Foi naquele dia que nossas histórias começaram a se cruzar. Um olhar, um sorriso, e algo especial nasceu entre nós.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="timeline-item">
+          <div class="timeline-marker"><span class="timeline-year">2021</span></div>
+          <div class="timeline-content">
+            <div class="timeline-image">
+              <img src="fotos/2020 (PRIMEIRA VIAGEM).jpg"
+                   alt="Iza e Felipe viajando juntos" loading="lazy">
+            </div>
+            <div class="timeline-text">
+              <h3>O início da nossa aventura</h3>
+              <p>Vieram viagens, descobertas, desafios e muitos momentos inesquecíveis. Construímos juntos uma história de amor e cumplicidade.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="timeline-item">
+          <div class="timeline-marker"><span class="timeline-year">2023</span></div>
+          <div class="timeline-content">
+            <div class="timeline-image">
+              <img src="fotos/2023 (PEDIDO).jpg"
+                   alt="Pedido de casamento de Iza e Felipe" loading="lazy">
+            </div>
+            <div class="timeline-text">
+              <h3>O pedido</h3>
+              <p>Um momento especial que mudou nossas vidas para sempre. Entre lágrimas de emoção, um "sim" que ecoou para a eternidade.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="timeline-item">
+          <div class="timeline-marker"><span class="timeline-year">2027</span></div>
+          <div class="timeline-content">
+            <div class="timeline-image">
+              <img src="https://images.unsplash.com/photo-1519741497674-611481863552?w=600&h=400&fit=crop"
+                   alt="Celebração do casamento de Iza e Felipe" loading="lazy">
+            </div>
+            <div class="timeline-text">
+              <h3>O grande dia</h3>
+              <p>E agora chegou o momento de celebrar nosso amor ao lado das pessoas que amamos. Você é parte importante dessa história!</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ── GALERIA ───────────────────────────────────────────────────── -->
+  <section class="section galeria" id="galeria">
+    <div class="container">
+      <h2 class="section-title">Momentos que queremos guardar para sempre</h2>
+      <p class="section-subtitle">Cada foto conta uma parte da nossa história</p>
+
+      <!-- Grade de fotos — clique em qualquer uma abre o lightbox -->
+      <div class="gallery-grid">
+        <div class="gallery-item"><img src="fotos/PHOTO-2026-09-07-15-11-07(1).jpg" alt="Vida fit juntos" loading="lazy"></div>
+        <div class="gallery-item"><img src="fotos/PHOTO-2026-09-07-15-11-07(2).jpg" alt="Momento especial"                 loading="lazy"></div>
+        <div class="gallery-item"><img src="fotos/PHOTO-2026-09-07-15-11-07(3).jpg" alt="Primeiro dias dos namorados"                 loading="lazy"></div>
+        <div class="gallery-item"><img src="fotos/PHOTO-2026-09-07-15-11-07(4).jpg" alt="Novos desafios"                loading="lazy"></div>
+        <div class="gallery-item"><img src="fotos/PHOTO-2026-09-07-15-11-07(5).jpg" alt="Primeiro festival dela"               loading="lazy"></div>
+        <div class="gallery-item"><img src="fotos/PHOTO-2026-09-07-15-11-07(6).jpg" alt="Viagem maravilhosa"          loading="lazy"></div>
+        <div class="gallery-item"><img src="fotos/PHOTO-2026-09-07-15-11-07(7).jpg" alt="Fugindo da rotina"          loading="lazy"></div>
+        <div class="gallery-item"><img src="fotos/PHOTO-2026-09-07-15-11-07(8).jpg" alt="Momentos felizes"            loading="lazy"></div>
+        <div class="gallery-item"><img src="fotos/PHOTO-2026-09-07-15-11-07(9).jpg" alt="Cabana romântica"       loading="lazy"></div>
+        <div class="gallery-item"><img src="fotos/PHOTO-2026-09-07-15-11-07(10).jpg" alt="Eu e Ela"       loading="lazy"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lightbox — renderizado fora da seção para não herdar overflow:hidden -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Galeria ampliada">
+    <button class="lightbox-close" id="lightboxClose" aria-label="Fechar galeria">×</button>
+    <button class="lightbox-nav lightbox-prev" id="lightboxPrev" aria-label="Foto anterior">‹</button>
+    <img class="lightbox-image" id="lightboxImage" alt="Imagem ampliada">
+    <button class="lightbox-nav lightbox-next" id="lightboxNext" aria-label="Próxima foto">›</button>
+  </div>
+
+  <!-- ── INFORMAÇÕES (cerimônia e recepção) ───────────────────────── -->
+  <section class="section informacoes" id="informacoes">
+    <div class="container">
+      <h2 class="section-title">O Grande Dia</h2>
+      <p class="section-subtitle">Todos os detalhes para você não perder nada</p>
+
+      <div class="info-cards">
+        <article class="info-card">
+          <div class="info-icon">💒</div>
+          <h3>Cerimônia</h3>
+          <p class="info-time">16:00</p>
+          <p class="info-location">Espaço Royal Palace Buritis</p>
+          <p class="info-address">São Gonçalo do Pará/MG</p>
+          <!-- Aviso de pontualidade -->
+          <p class="info-notice">⏰ Pedimos que chegue com <strong>30 minutos de antecedência</strong> para que possamos iniciar no horário.</p>
+          <a class="btn btn-info"
+             href="https://www.google.com/maps/search/?api=1&query=Espaço+Royal+Palace+São+Gonçalo+do+Pará+MG"
+             target="_blank" rel="noopener">
+            Como chegar
+          </a>
+        </article>
+
+        <article class="info-card">
+          <div class="info-icon">🥂</div>
+          <h3>Recepção</h3>
+          <p class="info-time">18:00</p>
+          <p class="info-location">Espaço Royal Palace Buritis</p>
+          <p class="info-address">São Gonçalo do Pará/MG</p>
+          <!-- Aviso de pontualidade -->
+          <p class="info-notice">💃🕺 Esperamos que todos se <strong>divirtam muito e aproveitem cada momento</strong> do nosso dia especial!</p>
+          <a class="btn btn-info"
+             href="https://www.google.com/maps/search/?api=1&query=Espaço+Royal+Palace+São+Gonçalo+do+Pará+MG"
+             target="_blank" rel="noopener">
+            Como chegar
+          </a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── RSVP — formulário de confirmação de presença ─────────────── -->
+  <section class="section rsvp" id="rsvp">
+    <div class="container">
+      <h2 class="section-title">Sua presença é muito importante para nós ❤️</h2>
+      <p class="section-subtitle rsvp-text">
+        Estamos preparando tudo com muito carinho e queremos celebrar esse momento ao lado de vocês.
+        Confirme sua presença para nos ajudar na organização do nosso grande dia.
+      </p>
+
+      <!-- novalidate: a validação é feita via JS para melhor UX -->
+      <form class="rsvp-form" id="rsvpForm" novalidate>
+
+        <div class="form-group">
+          <label for="guestName" class="form-label">Nome completo *</label>
+          <input type="text" id="guestName" class="form-input" required
+                 placeholder="Digite seu nome completo">
+          <span class="form-error">Por favor, informe seu nome completo.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="guestPhone" class="form-label">Telefone/WhatsApp *</label>
+          <input type="tel" id="guestPhone" class="form-input" required
+                 placeholder="(00) 00000-0000">
+          <span class="form-error">Por favor, informe seu telefone.</span>
+        </div>
+
+
+        <div class="form-group">
+          <label for="guestEmail" class="form-label">E-mail *</label>
+          <input type="email" id="guestEmail" class="form-input" required autocomplete="email"
+                 placeholder="seuemail@exemplo.com">
+          <span class="form-error">Informe um endereço de e-mail válido para receber a confirmação.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="guestsCount" class="form-label">Número de acompanhantes</label>
+          <input type="number" id="guestsCount" class="form-input" min="0" max="10" value="0">
+        </div>
+
+        <div class="form-group">
+          <label for="guestsNames" class="form-label">Nome dos acompanhantes</label>
+          <input type="text" id="guestsNames" class="form-input"
+                 placeholder="Separe os nomes por vírgula">
+        </div>
+
+        <div class="form-group">
+          <span class="form-label">Confirmação *</span>
+          <div class="radio-group">
+            <label class="radio-option">
+              <input type="radio" name="attendance" value="yes" required>
+              <span>Sim, estarei presente!</span>
+            </label>
+            <label class="radio-option">
+              <input type="radio" name="attendance" value="no" required>
+              <span>Infelizmente, não poderei comparecer.</span>
+            </label>
+          </div>
+          <span class="form-error">Por favor, selecione uma opção.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="guestMessage" class="form-label">Mensagem aos noivos (opcional)</label>
+          <textarea id="guestMessage" class="form-textarea" rows="4"
+                    placeholder="Deixe uma mensagem especial para nós..."></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-rsvp">Confirmar presença</button>
+      </form>
+
+      <!-- Exibida após o envio bem-sucedido -->
+      <div class="success-message" id="successMessage" role="status" aria-live="polite">
+        <div class="success-icon">✓</div>
+        <h3>Obrigado!</h3>
+        <p>Seu RSVP foi enviado. A confirmação será enviada para o e-mail informado; se não chegar em alguns minutos, confira a caixa de spam.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── LISTA DE PRESENTES ────────────────────────────────────────── -->
+  <section class="section presentes" id="presentes">
+    <div class="container">
+      <h2 class="section-title">💍 Lista de Presentes — Iza & Felipe ❤️</h2>
+      <p class="section-subtitle presentes-text">
+        Mais do que presentes, o que realmente queremos é ter vocês conosco nesse momento tão especial.
+        Mas, para quem desejar nos presentear, preparamos algumas opções.
+      </p>
+
+      <!-- ── CARROSSEL DE PRESENTES ──────────────────────────────────
+           Navegação lateral com botões prev/next e bolinhas indicadoras.
+           O nome e o valor são lidos do card selecionado para preencher o modal.
+      ─────────────────────────────────────────────────────────────── -->
+      <div class="gifts-carousel-wrapper" id="giftsCarousel">
+
+        <!-- Botão anterior -->
+        <button class="carousel-btn prev" id="giftsPrev" aria-label="Presentes anteriores">&#8249;</button>
+
+        <!-- Faixa deslizante -->
+        <div class="gifts-track-container">
+          <div class="gifts-track" id="giftsTrack">
+
+            <!-- 01 -->
+            <article class="gift-card">
+              <div class="gift-image">
+                <img src="fotos/presentes/presente-01.png"
+                     alt="☕ Caf&#233; da manh&#227; de rec&#233;m-casados" loading="lazy">
+              </div>
+              <div class="gift-content">
+                <h3 class="gift-title">☕ Caf&#233; da manh&#227; de rec&#233;m-casados</h3>
+                <p class="gift-description">Para come&#231;ar o dia com calma e felicidade.</p>
+                <p class="gift-value">R$ 50,00</p>
+                <button class="btn btn-gift" data-gift="☕ Caf&#233; da manh&#227; de rec&#233;m-casados">Presentear</button>
+              </div>
+            </article>
+
+            <!-- 02 -->
+            <article class="gift-card">
+              <div class="gift-image">
+                <img src="fotos/presentes/presente-02.png"
+                     alt="🍦 Um sorvete para ado&#231;ar a lua de mel" loading="lazy">
+              </div>
+              <div class="gift-content">
+                <h3 class="gift-title">🍦 Um sorvete para ado&#231;ar a lua de mel</h3>
+                <p class="gift-description">Porque felicidade tamb&#233;m vem em casquinha.</p>
+                <p class="gift-value">R$ 50,00</p>
+                <button class="btn btn-gift" data-gift="🍦 Um sorvete para ado&#231;ar a lua de mel">Presentear</button>
+              </div>
+            </article>
+
+            <!-- 03 -->
+            <article class="gift-card">
+              <div class="gift-image">
+                <img src="fotos/presentes/presente-03.png"
+                     alt="🍿 Sess&#227;o cinema a dois" loading="lazy">
+              </div>
+              <div class="gift-content">
+                <h3 class="gift-title">🍿 Sess&#227;o cinema a dois</h3>
+                <p class="gift-description">Pipoca, filme e nenhum compromisso.</p>
+                <p class="gift-value">R$ 80,00</p>
+                <button class="btn btn-gift" data-gift="🍿 Sess&#227;o cinema a dois">Presentear</button>
+              </div>
+            </article>
+
+            <!-- 04 -->
+            <article class="gift-card">
+              <div class="gift-image">
+                <img src="fotos/presentes/presente-04.png"
+                     alt="🍕 Pizza porque ningu&#233;m quer cozinhar — especialmente em viagem" loading="lazy">
+              </div>
+              <div class="gift-content">
+                <h3 class="gift-title">🍕 Pizza porque ninguém quer cozinhar</h3>
+                <p class="gift-description">Especialmente em viagem.</p>
+                <p class="gift-value">R$ 80,00</p>
+                <button class="btn btn-gift" data-gift="🍕 Pizza porque ninguém quer cozinhar">Presentear</button>
+              </div>
+            </article>
+
+            <!-- 05 -->
+            <article class="gift-card">
+              <div class="gift-image">
+                <img src="fotos/presentes/presente-05.png"
+                     alt="Dois drinks e uma boa hist&#243;ria para contar" loading="lazy">
+              </div>
+              <div class="gift-content">
+                <h3 class="gift-title">🍹 Dois drinks e uma boa hist&#243;ria para contar</h3>
+                <p class="gift-description">Um brinde &#224;s hist&#243;rias que ainda vamos viver.</p>
+                <p class="gift-value">R$ 70,00</p>
+                <button class="btn btn-gift" data-gift="🍹 Dois drinks e uma boa hist&#243;ria para contar">Presentear</button>
+              </div>
+            </article>
+
+            <!-- 06 -->
+            <article class="gift-card">
+              <div class="gift-image">
+                <img src="fotos/presentes/presente-06.png"
+                     alt="🍷 Uma garrafa de vinho" loading="lazy">
+              </div>
+              <div class="gift-content">
+                <h3 class="gift-title">🍷 Uma garrafa de vinho</h3>
+                <p class="gift-description">Para brindar ao nosso “enfim, casados!”</p>
+                <p class="gift-value">R$ 120,00</p>
+                <button class="btn btn-gift" data-gift="🍷 Uma garrafa de vinho">Presentear</button>
+              </div>
+            </article>
+
+            <!-- 07 -->
+            <article class="gift-card">
+              <div class="gift-image">
+                <img src="fotos/presentes/presente-07.png"
+                     alt="🥐 Um caf&#233; da tarde especial" loading="lazy">
+              </div>
+              <div class="gift-content">
+                <h3 class="gift-title">🥐 Um caf&#233; da tarde especial</h3>
+                <p class="gift-description">Porque toda viagem merece uma pausa gostosa.</p>
+                <p class="gift-value">R$ 80,00</p>
+                <button class="btn btn-gift" data-gift="🥐 Um caf&#233; da tarde especial">Presentear</button>
+              </div>
+            </article>
+
+            <!-- 08 -->
+            <article class="gift-card">
+              <div class="gift-image">
+                <img src="fotos/presentes/presente-08.png"
+                     alt="💌 Um date surpresa" loading="lazy">
+              </div>
+              <div class="gift-content">
+                <h3 class="gift-title">💌 Um date surpresa</h3>
+                <p class="gift-description">Voc&#234;s escolhem o que vamos fazer.</p>
+                <p class="gift-value">R$ 150,00</p>
+                <button class="btn btn-gift" data-gift="💌 Um date surpresa">Presentear</button>
+              </div>
+            </article>
+
+            <!-- 09 -->
+            <article class="gift-card">
+              <div class="gift-image">
+                <img src="fotos/presentes/presente-09.png"
+                     alt="🍝 Um jantar rom&#226;ntico sem lou&#231;a para lavar" loading="lazy">
+              </div>
+              <div class="gift-content">
+                <h3 class="gift-title">🍝 Um jantar rom&#226;ntico sem lou&#231;a para lavar</h3>
+                <p class="gift-description">Uma noite gostosa, sem preocupa&#231;&#245;es com a cozinha.</p>
+                <p class="gift-value">R$ 200,00</p>
+                <button class="btn btn-gift" data-gift="🍝 Um jantar rom&#226;ntico sem lou&#231;a para lavar">Presentear</button>
+              </div>
+            </article>
+
+            <!-- 10 -->
+            <article class="gift-card">
+              <div class="gift-image">
+                <img src="fotos/presentes/presente-10.png"
+                     alt="📸 Um registro para guardar uma mem&#243;ria da nossa lua de mel" loading="lazy">
+              </div>
+              <div class="gift-content">
+                <h3 class="gift-title">📸 Um registro para guardar uma mem&#243;ria da nossa lua de mel</h3>
+                <p class="gift-description">Uma lembran&#231;a especial da nossa viagem.</p>
+                <p class="gift-value">R$ 70,00</p>
+                <button class="btn btn-gift" data-gift="📸 Um registro para guardar uma mem&#243;ria da nossa lua de mel">Presentear</button>
+              </div>
+            </article>
+
+            <!-- 11 -->
+            <article class="gift-card">
+              <div class="gift-image">
+                <img src="fotos/presentes/presente-11.png"
+                     alt="🧳 Uma ajudinha para a mala de rec&#233;m-casados" loading="lazy">
+              </div>
+              <div class="gift-content">
+                <h3 class="gift-title">🧳 Uma ajudinha para a mala de rec&#233;m-casados</h3>
+                <p class="gift-description">Para levar tudo o que precisamos na viagem.</p>
+                <p class="gift-value">R$ 120,00</p>
+                <button class="btn btn-gift" data-gift="🧳 Uma ajudinha para a mala de rec&#233;m-casados">Presentear</button>
+              </div>
+            </article>
+
+            <!-- 12 -->
+            <article class="gift-card">
+              <div class="gift-image">
+                <img src="fotos/presentes/presente-12.png"
+                     alt="🚗 Combust&#237;vel para uma aventura a dois" loading="lazy">
+              </div>
+              <div class="gift-content">
+                <h3 class="gift-title">🚗 Combust&#237;vel para uma aventura a dois</h3>
+                <p class="gift-description">Para pegar a estrada e descobrir novos caminhos.</p>
+                <p class="gift-value">R$ 120,00</p>
+                <button class="btn btn-gift" data-gift="🚗 Combust&#237;vel para uma aventura a dois">Presentear</button>
+              </div>
+            </article>
+
+            <!-- 13 -->
+            <article class="gift-card">
+              <div class="gift-image">
+                <img src="fotos/presentes/presente-13.png"
+                     alt="💆‍♀️ Um momento de descanso depois de toda a emo&#231;&#227;o" loading="lazy">
+              </div>
+              <div class="gift-content">
+                <h3 class="gift-title">💆‍♀️ Um momento de descanso depois de toda a emo&#231;&#227;o</h3>
+                <p class="gift-description">Um carinho para relaxar depois da festa.</p>
+                <p class="gift-value">R$ 130,00</p>
+                <button class="btn btn-gift" data-gift="💆‍♀️ Um momento de descanso depois de toda a emo&#231;&#227;o">Presentear</button>
+              </div>
+            </article>
+
+            <!-- 14 -->
+            <article class="gift-card">
+              <div class="gift-image">
+                <img src="fotos/presentes/presente-14.png"
+                     alt="🌅 Um passeio para assistir ao p&#244;r do sol juntinhos" loading="lazy">
+              </div>
+              <div class="gift-content">
+                <h3 class="gift-title">🌅 Um passeio para assistir ao p&#244;r do sol juntinhos</h3>
+                <p class="gift-description">Um fim de tarde especial para guardar na mem&#243;ria.</p>
+                <p class="gift-value">R$ 140,00</p>
+                <button class="btn btn-gift" data-gift="🌅 Um passeio para assistir ao p&#244;r do sol juntinhos">Presentear</button>
+              </div>
+            </article>
+
+            <!-- 15 -->
+            <article class="gift-card">
+              <div class="gift-image">
+                <img src="fotos/presentes/presente-15.png"
+                     alt="🥂 Um brinde especial &#224; nossa nova fase" loading="lazy">
+              </div>
+              <div class="gift-content">
+                <h3 class="gift-title">🥂 Um brinde especial &#224; nossa nova fase</h3>
+                <p class="gift-description">Celebrando o come&#231;o da vida a dois.</p>
+                <p class="gift-value">R$ 150,00</p>
+                <button class="btn btn-gift" data-gift="🥂 Um brinde especial &#224; nossa nova fase">Presentear</button>
+              </div>
+            </article>
+
+            <!-- 16 -->
+            <article class="gift-card">
+              <div class="gift-image">
+                <img src="fotos/presentes/presente-16.png"
+                     alt="🗺️ Uma aventura para descobrirmos um lugar novo" loading="lazy">
+              </div>
+              <div class="gift-content">
+                <h3 class="gift-title">🗺️ Uma aventura para descobrirmos um lugar novo</h3>
+                <p class="gift-description">Para explorar um destino lado a lado.</p>
+                <p class="gift-value">R$ 150,00</p>
+                <button class="btn btn-gift" data-gift="🗺️ Uma aventura para descobrirmos um lugar novo">Presentear</button>
+              </div>
+            </article>
+
+            <!-- 17 -->
+            <article class="gift-card">
+              <div class="gift-image">
+                <img src="fotos/presentes/presente-17.png"
+                     alt="❤️ Uma experi&#234;ncia que vamos lembrar para sempre" loading="lazy">
+              </div>
+              <div class="gift-content">
+                <h3 class="gift-title">❤️ Uma experi&#234;ncia que vamos lembrar para sempre</h3>
+                <p class="gift-description">Um momento &#250;nico para marcar nossa hist&#243;ria.</p>
+                <p class="gift-value">R$ 180,00</p>
+                <button class="btn btn-gift" data-gift="❤️ Uma experi&#234;ncia que vamos lembrar para sempre">Presentear</button>
+              </div>
+            </article>
+
+            <!-- 18 -->
+            <article class="gift-card">
+              <div class="gift-image">
+                <img src="fotos/presentes/presente-18.png"
+                     alt="🌴 Um pedacinho da nossa lua de mel" loading="lazy">
+              </div>
+              <div class="gift-content">
+                <h3 class="gift-title">🌴 Um pedacinho da nossa lua de mel</h3>
+                <p class="gift-description">Uma contribui&#231;&#227;o para dias inesquec&#237;veis a dois.</p>
+                <p class="gift-value">R$ 200,00</p>
+                <button class="btn btn-gift" data-gift="🌴 Um pedacinho da nossa lua de mel">Presentear</button>
+              </div>
+            </article>
+
+            <!-- 19 -->
+            <article class="gift-card">
+              <div class="gift-image">
+                <img src="fotos/presentes/presente-19.png"
+                     alt="✈️ Uma ajudinha para transformar nossa viagem em uma hist&#243;ria inesquec&#237;vel" loading="lazy">
+              </div>
+              <div class="gift-content">
+                <h3 class="gift-title">✈️ Uma ajudinha para transformar nossa viagem em uma hist&#243;ria inesquec&#237;vel</h3>
+                <p class="gift-description">Para deixar a lua de mel ainda mais especial.</p>
+                <p class="gift-value">R$ 250,00</p>
+                <button class="btn btn-gift" data-gift="✈️ Uma ajudinha para transformar nossa viagem em uma hist&#243;ria inesquec&#237;vel">Presentear</button>
+              </div>
+            </article>
+
+            <!-- 20 -->
+            <article class="gift-card">
+              <div class="gift-image">
+                <img src="fotos/presentes/presente-20.png"
+                     alt="💰 20. Patroc&#237;nio oficial dos rec&#233;m-casados" loading="lazy">
+              </div>
+              <div class="gift-content">
+                <h3 class="gift-title">💰 Patroc&#237;nio oficial dos rec&#233;m-casados</h3>
+                <p class="gift-description">Porque algu&#233;m precisa bancar essa vida de luxo! 😂</p>
+                <p class="gift-value">R$ 300,00</p>
+                <button class="btn btn-gift" data-gift="💰 Patroc&#237;nio oficial dos rec&#233;m-casados">Presentear</button>
+              </div>
+            </article>
+
+          </div><!-- fim .gifts-track -->
+        </div><!-- fim .gifts-track-container -->
+
+        <!-- Botão próximo -->
+        <button class="carousel-btn next" id="giftsNext" aria-label="Próximos presentes">&#8250;</button>
+
+        <!-- Bolinhas indicadoras de página -->
+        <div class="carousel-dots" id="giftsDots" aria-label="Páginas do carrossel"></div>
+
+      </div><!-- fim .gifts-carousel-wrapper -->
+    </div>
+  </section>
+
+  <!-- Modal de presente — exibido ao clicar em "Presentear" -->
+  <div class="modal" id="giftModal" role="dialog" aria-modal="true" aria-labelledby="modalGiftName">
+    <div class="modal-content">
+      <button class="modal-close" id="modalClose" aria-label="Fechar modal">×</button>
+      <div class="modal-icon">🎁</div>
+      <h3 class="modal-title" id="modalGiftName">Você escolheu presentear os noivos com:</h3>
+      <p class="modal-gift-value" id="modalGiftValue">R$ 000</p>
+      <div class="modal-payment">
+        <h4>Instruções para pagamento</h4>
+        <p>Utilize a chave PIX abaixo para realizar seu presente:</p>
+        <div class="pix-container">
+          <code class="pix-key" id="pixKey">Selecione um presente</code>
+          <button class="btn btn-copy" id="btnCopyPix">📋 Copiar</button>
+        </div>
+        <p class="pix-message" id="pixMessage" role="status" aria-live="polite"></p>
+        <p class="pix-unavailable" id="pixUnavailable" hidden>Não recebemos uma chave PIX para este valor. Entre em contato com os noivos.</p>
+        <div class="pix-verification">
+          <p><strong>Nome:</strong> Iza Bell Vitorino</p>
+          <p><strong>Chave:</strong> +5537991730265</p>
+          <p><strong>Banco:</strong> Mercado Pago IP LTDA</p>
+        </div>
+      </div>
+      <p class="modal-thanks">Muito obrigado pelo seu carinho! ❤️</p>
+    </div>
+  </div>
+
+  <!-- ── MENSAGEM FINAL DOS NOIVOS ─────────────────────────────────── -->
+  <section class="section mensagem-final">
+    <div class="container">
+      <div class="mensagem-content">
+        <div class="mensagem-image">
+          <img src="https://images.unsplash.com/photo-1519741497674-611481863552?w=800&h=600&fit=crop"
+               alt="Iza e Felipe celebrando o amor" loading="lazy">
+        </div>
+        <div class="mensagem-text">
+          <h2>Ter vocês conosco torna este momento ainda mais especial</h2>
+          <p>Cada pessoa que faz parte da nossa história contribuiu para que chegássemos até aqui. Sua presença no nosso casamento é o maior presente que poderíamos receber.</p>
+          <p>Mal podemos esperar para celebrar este dia inesquecível ao lado de quem tanto amamos.</p>
+          <p class="mensagem-assinatura">
+            Com amor,<br>
+            <strong>Iza & Felipe</strong>
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── RODAPÉ ─────────────────────────────────────────────────────── -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-content">
+        <div class="footer-names">Iza <span class="footer-ampersand">&</span> Felipe</div>
+        <p class="footer-date">19 de junho de 2027</p>
+        <p class="footer-message">Com amor, esperamos vocês.</p>
+        <div>
+          <span class="decorative-icon">💍</span>
+          <span class="decorative-icon">💕</span>
+          <span class="decorative-icon">💍</span>
+        </div>
+        <p class="footer-copyright">© 2027 Iza & Felipe. Todos os direitos reservados.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================================================================
+       JAVASCRIPT
+       ================================================================ -->
+  <script>
+    /* ------------------------------------------------------------------
+       CONFIGURAÇÕES DO EVENTO
+       Altere aqui para personalizar datas, chave PIX e URL do Sheets.
+    ------------------------------------------------------------------ */
+    const weddingConfig = {
+      brideName:  'Iza',
+      groomName:  'Felipe',
+      weddingDate: '2027-06-19T16:00:00',
+      pixKeys: {
+        'R$ 50,00':  '00020126620014br.gov.bcb.pix0114+55379917302650222Casamento Felipe e Iza520400005303986540550.005802BR5917Iza Bell Vitorino6009Sao Paulo62220518daqr277706121394836304ED60',
+        'R$ 70,00':  '00020126630014br.gov.bcb.pix0114+55379917302650223Casamento Felipe e Iza 520400005303986540570.005802BR5917Iza Bell Vitorino6009Sao Paulo62220518daqr277706129612886304F147',
+        'R$ 80,00':  '00020126630014br.gov.bcb.pix0114+55379917302650223Casamento Felipe e Iza 520400005303986540580.005802BR5917Iza Bell Vitorino6009Sao Paulo62220518daqr27770612843294630409A7',
+        'R$ 90,00':  '00020126630014br.gov.bcb.pix0114+55379917302650223Casamento Felipe e Iza 520400005303986540590.005802BR5917Iza Bell Vitorino6009Sao Paulo62220518daqr2777061287654563046235',
+        'R$ 100,00': '00020126630014br.gov.bcb.pix0114+55379917302650223Casamento Felipe e Iza 5204000053039865406100.005802BR5917Iza Bell Vitorino6009Sao Paulo62220518daqr2777061290687363047F8B',
+        'R$ 120,00': '00020126630014br.gov.bcb.pix0114+55379917302650223Casamento Felipe e Iza 5204000053039865406120.005802BR5917Iza Bell Vitorino6009Sao Paulo62220518daqr277706128016226304FA53',
+        'R$ 130,00': '00020126620014br.gov.bcb.pix0114+55379917302650222Casamento Felipe e Iza5204000053039865406130.005802BR5917Iza Bell Vitorino6009Sao Paulo62220518daqr2777061210728463040AE5',
+        'R$ 140,00': '00020126620014br.gov.bcb.pix0114+55379917302650222Casamento Felipe e Iza5204000053039865406140.005802BR5917Iza Bell Vitorino6009Sao Paulo62220518daqr277706120609716304ACB3',
+        'R$ 150,00': '00020126630014br.gov.bcb.pix0114+55379917302650223Casamento Felipe e Iza 5204000053039865406150.005802BR5917Iza Bell Vitorino6009Sao Paulo62220518daqr277706127650436304866A',
+        'R$ 180,00': '00020126630014br.gov.bcb.pix0114+55379917302650223Casamento Felipe e Iza 5204000053039865406180.005802BR5917Iza Bell Vitorino6009Sao Paulo62220518daqr27770612031840630479FC',
+        'R$ 200,00': '00020126630014br.gov.bcb.pix0114+55379917302650223Casamento Felipe e Iza 5204000053039865406200.005802BR5917Iza Bell Vitorino6009Sao Paulo62220518daqr27770612990267630431D1',
+        'R$ 250,00': '00020126630014br.gov.bcb.pix0114+55379917302650223Casamento Felipe e Iza 5204000053039865406250.005802BR5917Iza Bell Vitorino6009Sao Paulo62220518daqr27770612169844630423BE',
+        'R$ 300,00': '00020126630014br.gov.bcb.pix0114+55379917302650223Casamento Felipe e Iza 5204000053039865406300.005802BR5917Iza Bell Vitorino6009Sao Paulo62220518daqr277706121948076304EB24'
+      },
+
+      // URL gerada ao publicar o Apps Script como Web App no Google Sheets
+      sheetsUrl:  'https://script.google.com/macros/s/AKfycbz9VtBTm2pKpBt2psPM8KIFQO01ZuUMwrS08PaMPnVEzKtlfWWy1nDAsNa-GIDhIcM9/exec'
+    };
+
+    /* ------------------------------------------------------------------
+       SELETORES AUXILIARES
+       $ → um elemento   |   $$ → todos os elementos
+    ------------------------------------------------------------------ */
+    const $  = selector => document.querySelector(selector);
+    const $$ = selector => [...document.querySelectorAll(selector)];
+
+    /* ------------------------------------------------------------------
+       INICIALIZAÇÃO — aguarda o DOM estar completamente carregado
+    ------------------------------------------------------------------ */
+    document.addEventListener('DOMContentLoaded', () => {
+
+      // ── CONTADOR REGRESSIVO ────────────────────────────────────────
+      const weddingTimestamp = new Date(weddingConfig.weddingDate).getTime();
+
+      /**
+       * Atualiza os números do contador a cada segundo.
+       * Usa Math.floor para exibir inteiros e padStart para formatar
+       * com dois dígitos (ex: "07" em vez de "7").
+       */
+      function updateCountdown() {
+        const remaining = Math.max(0, weddingTimestamp - Date.now());
+
+        $('#days').textContent    = String(Math.floor(remaining / 86400000)).padStart(2, '0');
+        $('#hours').textContent   = String(Math.floor(remaining % 86400000 / 3600000)).padStart(2, '0');
+        $('#minutes').textContent = String(Math.floor(remaining % 3600000 / 60000)).padStart(2, '0');
+        $('#seconds').textContent = String(Math.floor(remaining % 60000 / 1000)).padStart(2, '0');
+      }
+
+      updateCountdown();
+      setInterval(updateCountdown, 1000); // atualiza a cada 1 segundo
+
+      // ── MENU MOBILE (hambúrguer) ───────────────────────────────────
+      const navToggle = $('#navToggle');
+      const navMenu   = $('#navMenu');
+
+      /** Abre/fecha o menu ao clicar no botão hambúrguer */
+      navToggle.addEventListener('click', () => {
+        const isOpen = navToggle.getAttribute('aria-expanded') !== 'true';
+        navToggle.classList.toggle('active', isOpen);
+        navMenu.classList.toggle('active', isOpen);
+        navToggle.setAttribute('aria-expanded', String(isOpen));
+        navToggle.setAttribute('aria-label', isOpen ? 'Fechar menu' : 'Abrir menu');
+      });
+
+      /** Fecha o menu ao clicar em qualquer link de navegação */
+      $$('.nav-link').forEach(link => {
+        link.addEventListener('click', () => {
+          navToggle.classList.remove('active');
+          navMenu.classList.remove('active');
+          navToggle.setAttribute('aria-expanded', 'false');
+          navToggle.setAttribute('aria-label', 'Abrir menu');
+        });
+      });
+
+      // ── ANIMAÇÃO DE ENTRADA DAS SEÇÕES ────────────────────────────
+      /**
+       * IntersectionObserver observa cada .section e adiciona a classe
+       * .visible quando ela entra na viewport (threshold: 10%).
+       * A seção fica opaca e sobe para sua posição final (ver CSS).
+       */
+      // Seções permanecem visíveis sem depender de JavaScript ou IntersectionObserver.
+
+      // ── LIGHTBOX DA GALERIA ────────────────────────────────────────
+      const lightbox  = $('#lightbox');
+      const lightImg  = $( '#lightboxImage' );
+      let modalOpener = null;
+      const galleryImages = $$('.gallery-item img');
+      let currentIndex = 0;
+
+      /**
+       * Exibe a imagem no índice informado.
+       * O módulo (%) garante navegação circular (último → primeiro).
+       */
+      function showImage(index) {
+        currentIndex    = (index + galleryImages.length) % galleryImages.length;
+        lightImg.src    = galleryImages[currentIndex].src;
+        lightImg.alt    = galleryImages[currentIndex].alt;
+      }
+
+      /** Abre o lightbox na foto clicada */
+      galleryImages.forEach((img, i) => {
+        img.parentElement.addEventListener('click', () => {
+          modalOpener = img.parentElement;
+          showImage(i);
+          lightbox.classList.add('active');
+          $("#lightboxClose").focus();
+          document.body.style.overflow = 'hidden'; // impede scroll da página
+        });
+      });
+
+      /** Fecha o lightbox e restaura o scroll */
+      function closeLightbox() {
+        lightbox.classList.remove('active');
+        document.body.style.overflow = '';
+        modalOpener?.focus();
+        modalOpener = null;
+      }
+
+      $('#lightboxClose').addEventListener('click', closeLightbox);
+      $('#lightboxPrev').addEventListener('click',  () => showImage(currentIndex - 1));
+      $('#lightboxNext').addEventListener('click',  () => showImage(currentIndex + 1));
+
+      // Fecha ao clicar no fundo escuro (fora da imagem)
+      lightbox.addEventListener('click', e => {
+        if (e.target === lightbox) closeLightbox();
+      });
+
+      // ── MODAL DE PRESENTE ──────────────────────────────────────────
+      const giftModal = $('#giftModal');
+      let selectedPixKey = '';
+
+      /** Abre o modal e preenche os dados do presente escolhido */
+      $$('.btn-gift').forEach(btn => {
+        btn.addEventListener('click', () => {
+          $('#modalGiftName').textContent  = `Você escolheu presentear os noivos com: ${btn.dataset.gift}`;
+          const giftValue = btn.closest('.gift-card').querySelector('.gift-value').textContent.trim();
+          selectedPixKey = weddingConfig.pixKeys[giftValue] || '';
+          document.querySelector("#pixKey").textContent = selectedPixKey || `PIX de ${giftValue} indisponível`;
+          document.querySelector("#pixUnavailable").hidden = Boolean(selectedPixKey);
+          document.querySelector("#btnCopyPix").disabled = !selectedPixKey;
+          document.querySelector("#pixMessage").textContent = '';
+          $("#modalGiftValue").textContent = giftValue;
+          modalOpener = btn;
+          giftModal.classList.add('active');
+          $("#modalClose").focus();
+          document.body.style.overflow = 'hidden';
+        });
+      });
+
+      /** Fecha o modal de presente */
+      function closeGiftModal() {
+        giftModal.classList.remove('active');
+        document.body.style.overflow = '';
+        modalOpener?.focus();
+        modalOpener = null;
+      }
+
+      $('#modalClose').addEventListener('click', closeGiftModal);
+
+      // Fecha ao clicar no overlay escuro
+      giftModal.addEventListener('click', e => {
+        if (e.target === giftModal) closeGiftModal();
+      });
+
+      // ── CÓPIA DA CHAVE PIX ─────────────────────────────────────────
+      $('#btnCopyPix').addEventListener('click', async () => {
+        try {
+          if (!selectedPixKey) {
+            $('#pixMessage').textContent = 'A chave PIX para este valor não foi informada.';
+            $('#pixMessage').classList.add('show');
+            return;
+          }
+          await navigator.clipboard.writeText(selectedPixKey);
+        } catch {
+          // Fallback para ambientes sem permissão de clipboard
+          const temp = document.createElement('textarea');
+          temp.value = selectedPixKey;
+          document.body.appendChild(temp);
+          temp.select();
+          document.execCommand('copy');
+          document.body.removeChild(temp);
+        }
+
+        // Exibe confirmação visual por 3 segundos
+        const pixMessage = $('#pixMessage');
+        pixMessage.classList.add('show');
+        setTimeout(() => pixMessage.classList.remove('show'), 3000);
+      });
+
+      // ── FORMULÁRIO RSVP ────────────────────────────────────────────
+      $('#rsvpForm').addEventListener('submit', async e => {
+        e.preventDefault();
+
+        // — Validação dos campos obrigatórios —
+        const nameInput   = $('#guestName');
+        const phoneInput  = $('#guestPhone');
+        const emailInput  = $( '#guestEmail' );
+        const attendance  = document.querySelector('input[name="attendance"]:checked');
+        let isValid = true;
+
+        // Valida nome e telefone (não podem estar vazios)
+        [nameInput, phoneInput].forEach(input => {
+          const group = input.closest('.form-group');
+          const isEmpty = !input.value.trim();
+          group.classList.toggle('error', isEmpty);
+          if (isEmpty) isValid = false;
+        });
+
+        const emailGroup = emailInput.closest('.form-group');
+        const invalidEmail = !emailInput.value.trim() || !emailInput.validity.valid;
+        emailGroup.classList.toggle('error', invalidEmail);
+        if (invalidEmail) isValid = false;
+
+        // Valida seleção de confirmação (radio obrigatório)
+        const radioGroup = document.querySelector('input[name="attendance"]').closest('.form-group');
+        radioGroup.classList.toggle('error', !attendance);
+        if (!attendance) isValid = false;
+
+        if (!isValid) return; // interrompe se houver erros
+
+        // — Feedback visual: desativa o botão durante o envio —
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        submitBtn.disabled    = true;
+        submitBtn.textContent = 'Enviando...';
+
+        // — Monta o payload com os dados do convidado —
+        const companions     = $('#guestsNames').value.trim()
+          || ($('#guestsCount').value > 0 ? `${$('#guestsCount').value} acompanhante(s)` : '');
+        const attendanceText = attendance.value === 'yes' ? 'Confirmado' : 'Não vai comparecer';
+
+        const payload = {
+          nome:          nameInput.value.trim(),
+          acompanhantes: companions,
+          telefone:      phoneInput.value.trim(),
+          email:         emailInput.value.trim(),
+          confirmacao:   attendanceText,
+          mensagem:      $('#guestMessage').value.trim()
+        };
+
+        // — Envio para o Google Sheets via iframe oculto —
+        // Técnica: form POST para um iframe invisível contorna a
+        // restrição de CORS do Apps Script sem exigir preflight.
+        try {
+          // Cria (ou reutiliza) o iframe oculto
+          let iframe = document.getElementById('hidden_iframe');
+          if (!iframe) {
+            iframe          = document.createElement('iframe');
+            iframe.name     = 'hidden_iframe';
+            iframe.id       = 'hidden_iframe';
+            iframe.style.display = 'none';
+            document.body.appendChild(iframe);
+          }
+
+          // Cria o form dinamicamente e injeta os campos como hidden inputs
+          const form    = document.createElement('form');
+          form.method   = 'POST';
+          form.action   = weddingConfig.sheetsUrl;
+          form.target   = 'hidden_iframe'; // faz o submit dentro do iframe
+
+          Object.entries(payload).forEach(([key, value]) => {
+            const input = document.createElement('input');
+            input.type  = 'hidden';
+            input.name  = key;
+            input.value = value;
+            form.appendChild(input);
+          });
+
+          document.body.appendChild(form);
+          form.submit();
+          document.body.removeChild(form); // limpa o DOM após o submit
+        } catch (err) {
+          console.warn('Erro ao enviar para o Google Sheets:', err);
+        }
+
+        // — Exibe mensagem de sucesso independentemente do retorno —
+        // (o iframe não expõe o resultado por política CORS, mas o
+        // Apps Script registra a linha na planilha normalmente)
+        e.target.style.display = 'none';
+        const successMessage = $('#successMessage');
+        successMessage.classList.add('show');
+        successMessage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+
+      // ── SCROLL SUAVE PARA ÂNCORAS ──────────────────────────────────
+      /**
+       * Substitui o comportamento nativo de scroll para âncoras internas,
+       * garantindo que a seção apareça corretamente abaixo da navbar fixa.
+       */
+      $$('a[href^="#"]').forEach(link => {
+        link.addEventListener('click', e => {
+          const targetId = link.getAttribute('href');
+          if (targetId.length > 1) {
+            e.preventDefault();
+            $(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+      });
+
+      // ── ATALHOS DE TECLADO ─────────────────────────────────────────
+      document.addEventListener('keydown', e => {
+        // Fecha lightbox ou modal com ESC
+        if (e.key === 'Escape') {
+          closeLightbox();
+          closeGiftModal();
+        }
+
+        // Navega entre fotos com as setas quando o lightbox está aberto
+        if (lightbox.classList.contains('active')) {
+          if (e.key === 'ArrowLeft')  showImage(currentIndex - 1);
+          if (e.key === 'ArrowRight') showImage(currentIndex + 1);
+        }
+      });
+
+      // ── CARROSSEL DE PRESENTES ────────────────────────────────────────
+      /**
+       * Exibe 3 cards por vez em desktop, 2 em tablet e 1 em mobile.
+       * A quantidade visível é calculada a partir do CSS flex-basis de cada card.
+       */
+      (function initGiftsCarousel() {
+        const track     = $('#giftsTrack');
+        const cards     = [...track.querySelectorAll('.gift-card')];
+
+        // Embaralha a ordem uma vez a cada carregamento da página.
+        for (let i = cards.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [cards[i], cards[j]] = [cards[j], cards[i]];
+        }
+        cards.forEach(card => track.appendChild(card));
+        const btnPrev   = $('#giftsPrev');
+        const btnNext   = $('#giftsNext');
+        const dotsWrap  = $('#giftsDots');
+
+        if (!track || cards.length === 0) return;
+
+        let currentPage = 0;
+
+        /** Retorna quantos cards cabem por vez conforme a largura da tela */
+        function getVisibleCount() {
+          const w = window.innerWidth;
+          if (w <= 768)  return 1;
+          if (w <= 1024) return 2;
+          return 3;
+        }
+
+        /** Total de páginas (grupos de cards) */
+        function getTotalPages() {
+          return Math.ceil(cards.length / getVisibleCount());
+        }
+
+        /** Recria as bolinhas conforme o número de páginas */
+        function buildDots() {
+          dotsWrap.innerHTML = '';
+          const total = getTotalPages();
+          for (let i = 0; i < total; i++) {
+            const dot = document.createElement('button');
+            dot.className   = 'carousel-dot' + (i === currentPage ? ' active' : '');
+            dot.setAttribute('aria-label', `Página ${i + 1}`);
+            dot.addEventListener('click', () => goToPage(i));
+            dotsWrap.appendChild(dot);
+          }
+        }
+
+        /** Navega para a página indicada e atualiza botões + bolinhas */
+        function goToPage(page) {
+          const total   = getTotalPages();
+          currentPage = ((page % total) + total) % total;
+
+          // Calcula o deslocamento: largura de um card + gap (2rem = 32px)
+          const cardRect = cards[0].getBoundingClientRect();
+          const nextRect = cards[1]?.getBoundingClientRect();
+          const gap = nextRect ? Math.max(0, nextRect.left - cardRect.right) : 0;
+          const offset = currentPage * getVisibleCount() * (cardRect.width + gap);
+          track.style.transform = `translateX(-${offset}px)`;
+          // A navegação é circular; os botões continuam ativos em todas as páginas.
+
+          // Atualiza estado dos botões
+
+          // Atualiza bolinhas ativas
+          [...dotsWrap.querySelectorAll('.carousel-dot')].forEach((dot, i) => {
+            dot.classList.toggle('active', i === currentPage);
+          });
+        }
+
+        // Eventos dos botões laterais
+        btnPrev.addEventListener('click', () => goToPage(currentPage - 1));
+        btnNext.addEventListener('click', () => goToPage(currentPage + 1));
+
+        // Suporte a swipe em touch (mobile)
+        let touchStartX = 0;
+        track.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
+        track.addEventListener('touchend',   e => {
+          const delta = touchStartX - e.changedTouches[0].clientX;
+          if (Math.abs(delta) > 50) goToPage(currentPage + (delta > 0 ? 1 : -1));
+        });
+
+        // Recalcula ao redimensionar a janela (mudança de breakpoint)
+        window.addEventListener('resize', () => {
+          currentPage = 0;
+          buildDots();
+          goToPage(0);
+        });
+
+        // Inicialização
+        buildDots();
+        goToPage(0);
+      })();
+
+    }); // fim do DOMContentLoaded
+  </script>
+
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
