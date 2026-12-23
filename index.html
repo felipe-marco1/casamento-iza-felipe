@@ -67,6 +67,9 @@
     html {
       scroll-behavior: smooth;
       font-size: 16px;
+      /* Trava a rolagem horizontal da página (iOS exige no html também) */
+      overflow-x: hidden;
+      overflow-x: clip;
     }
 
     body {
@@ -76,6 +79,9 @@
       color: var(--text);
       background: var(--off);
       overflow-x: hidden;
+      overflow-x: clip;
+      max-width: 100%;
+      overscroll-behavior-x: none;
     }
 
     h1, h2, h3, h4 {
@@ -655,6 +661,8 @@
     .gifts-track-container {
       overflow: hidden;
       border-radius: 12px;
+      /* Arrastar na horizontal é do carrossel; vertical continua rolando a página */
+      touch-action: pan-y;
     }
 
     /* Faixa interna — flex sem quebra; movida via translateX pelo JS */
